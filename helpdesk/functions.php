@@ -52,3 +52,45 @@ function flash(?string $msg = null): ?string {
 function badge(string $type, string $value, array $labels): string {
     return '<span class="badge ' . e($type) . '-' . e($value) . '">' . e($labels[$value] ?? $value) . '</span>';
 }
+
+function notify_ticket_status_change(array $ticket, string $oldStatus, string $newStatus, string $actorName): bool {
+    if (!MAIL_ENABLED || $oldStatus === $newStatus) {
+        return false;
+    }
+
+    $toEmail = trim((string)($ticket['requester_email'] ?? ''));
+    if ($toEmail === '' || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+        return false;
+    }
+
+    $requesterName = trim((string)($ticket['requester_name'] ?? 'there'));
+    $title         = str_replace(["\r", "\n"], ' ', (string)($ticket['title'] ?? ''));
+    $fromLabel     = STATUSES[$oldStatus] ?? $oldStatus;
+    $toLabel       = STATUSES[$newStatus] ?? $newStatus;
+    $ticketUrl     = rtrim(APP_BASE_URL, '/') . '/ticket_view.php?id=' . (int)($ticket['id'] ?? 0);
+
+    $subject = 'Ticket #' . (int)($ticket['id'] ?? 0) . " status updated to {$toLabel}";
+    $body    = "Hi {$requesterName},\n\n"
+             . "The status of your ticket \"{$title}\" has changed:\n"
+             . "- From: {$fromLabel}\n"
+             . "- To: {$toLabel}\n"
+             . "- Updated by: {$actorName}\n\n"
+             . "View ticket: {$ticketUrl}\n";
+
+    $safeFromEmail = str_replace(["\r", "\n"], '', MAIL_FROM_EMAIL);
+    $safeFromName  = str_replace(["\r", "\n"], ' ', MAIL_FROM_NAME);
+    $headers       = "From: {$safeFromName} <{$safeFromEmail}>\r\n"
+                   . "Reply-To: {$safeFromEmail}\r\n"
+                   . "Content-Type: text/plain; charset=UTF-8\r\n";
+
+    try {
+        $sent = @mail($toEmail, $subject, $body, $headers);
+        if (!$sent) {
+            error_log('Status email failed for ticket #' . (int)($ticket['id'] ?? 0) . " to {$toEmail}");
+        }
+        return (bool)$sent;
+    } catch (Throwable $e) {
+        error_log('Status email exception: ' . $e->getMessage());
+        return false;
+    }
+}

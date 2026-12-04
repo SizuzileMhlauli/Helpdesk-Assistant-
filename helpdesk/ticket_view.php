@@ -4,7 +4,7 @@ $u = require_login();
 $staff = is_staff($u);
 $id = (int)($_GET['id'] ?? 0);
 
-$st = db()->prepare('SELECT t.*, r.name AS requester, a.name AS assignee
+$st = db()->prepare('SELECT t.*, r.name AS requester, r.email AS requester_email, a.name AS assignee
                      FROM tickets t JOIN users r ON r.id = t.user_id
                      LEFT JOIN users a ON a.id = t.assigned_to WHERE t.id = ?');
 $st->execute([$id]);
@@ -18,14 +18,17 @@ $isOwner = (int)$t['user_id'] === (int)$u['id'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = $_POST['action'] ?? '';
+    $oldStatus = (string)$t['status'];
 
     if ($action === 'comment') {
         $body = trim($_POST['body'] ?? '');
         if ($body !== '') {
             db()->prepare('INSERT INTO comments (ticket_id, user_id, body) VALUES (?,?,?)')->execute([$id, $u['id'], $body]);
             // Staff reply on an open ticket moves it to In Progress
-            if ($staff && $t['status'] === 'open') {
+            if ($staff && $oldStatus === 'open') {
                 db()->prepare("UPDATE tickets SET status = 'in_progress' WHERE id = ?")->execute([$id]);
+                $t['status'] = 'in_progress';
+                notify_ticket_status_change($t, $oldStatus, 'in_progress', $u['name']);
             }
             flash('Reply added.');
         }
@@ -36,13 +39,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (isset(STATUSES[$status]) && isset(PRIORITIES[$pri])) {
             db()->prepare('UPDATE tickets SET status = ?, priority = ?, assigned_to = ? WHERE id = ?')
                 ->execute([$status, $pri, $assign, $id]);
+            $t['status'] = $status;
+            if ($status !== $oldStatus) {
+                notify_ticket_status_change($t, $oldStatus, $status, $u['name']);
+            }
             flash('Ticket updated.');
         }
     } elseif ($action === 'close' && $isOwner) {
         db()->prepare("UPDATE tickets SET status = 'closed' WHERE id = ?")->execute([$id]);
+        $t['status'] = 'closed';
+        if ($oldStatus !== 'closed') {
+            notify_ticket_status_change($t, $oldStatus, 'closed', $u['name']);
+        }
         flash('Ticket closed.');
     } elseif ($action === 'reopen' && $isOwner) {
         db()->prepare("UPDATE tickets SET status = 'open' WHERE id = ?")->execute([$id]);
+        $t['status'] = 'open';
+        if ($oldStatus !== 'open') {
+            notify_ticket_status_change($t, $oldStatus, 'open', $u['name']);
+        }
         flash('Ticket reopened.');
     }
     redirect('ticket_view.php?id=' . $id);
