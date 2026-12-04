@@ -1,15 +1,17 @@
 <?php
-// Update these to match your local MySQL (XAMPP defaults shown)
-const DB_HOST = 'localhost';
-const DB_NAME = 'helpdesk';
-const DB_USER = 'root';
-const DB_PASS = '';
+// InfinityFree MySQL & app settings
+const DB_HOST = 'sql310.infinityfree.com';
+const DB_NAME = 'if0_43613249_helpdeskDB';
+const DB_USER = 'if0_43613249';
+const DB_PASS = '3PSHgpuan6c';
 
-// Status notification settings
+// Status notification settings (external HTTPS REST API for InfinityFree)
 const MAIL_ENABLED    = true;
-const MAIL_FROM_EMAIL = 'no-reply@helpdesk.local';
+const MAIL_API_URL    = 'https://api.example-mail-provider.com/v1/send';
+const MAIL_API_KEY    = 'YOUR_MAIL_API_KEY';
+const MAIL_FROM_EMAIL = 'no-reply@your-domain.example';
 const MAIL_FROM_NAME  = 'Help Desk';
-const APP_BASE_URL    = 'http://localhost/helpdesk';
+const APP_BASE_URL    = 'https://your-site.infinityfreeapp.com';
 
 function db(): PDO {
     static $pdo = null;
