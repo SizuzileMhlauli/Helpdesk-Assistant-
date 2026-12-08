@@ -22,10 +22,9 @@ It overrides the defaults in `config.php`, and `.gitignore` keeps it out of GitH
 ## Features
 - **Email notifications** – requester is emailed on staff replies and status changes; agents are emailed
   when a ticket is assigned to them and when the requester replies. Internal notes never send email.
-  Set `APP_URL` and the `MAIL_*`/`SMTP_*` values in `config.php`. The default transport is `log`, which writes
-  emails to `storage/mail.log` instead of sending, so nothing goes out until you switch `MAIL_TRANSPORT`
-  to `'smtp'` (e.g. Gmail: smtp.gmail.com, 587, tls, an app password), or to `'brevo'` on free hosts that block SMTP
-  (set `BREVO_API_KEY` and use a sender address you verified in Brevo). Send failures never break the page;
+  Email is sent through **Brevo**. In `config.local.php` set `BREVO_API_KEY`, `MAIL_FROM_EMAIL` (a sender you
+  verified in Brevo) and `APP_URL`, then use the admin **Setup check** page to send a test. Set `MAIL_TRANSPORT`
+  to `'log'` to write emails to `storage/mail.log` instead of sending. Send failures never break the page;
   they are written to `storage/mail.log`.
 - **Attachments** – on new tickets and replies (png/jpg/gif/webp/pdf/txt/log/csv/doc(x)/xls(x)/zip, 5 files,
   5 MB each). Stored in `storage/uploads` under random names, served only via `download.php` after a permission

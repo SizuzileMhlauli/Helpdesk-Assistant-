@@ -17,22 +17,16 @@ date_default_timezone_set(APP_TIMEZONE);
 defined('APP_URL') || define('APP_URL', 'http://localhost/helpdesk');
 
 // ---------------------------------------------------------------- Email
+// All email is sent through Brevo's HTTPS API (https://www.brevo.com).
 // MAIL_TRANSPORT:
-//   'log'  - don't send anything, append each email to storage/mail.log (safe default for testing)
-//   'smtp' - send through the SMTP server below (Gmail, Outlook, your host, Mailtrap, ...)
-//   'mail' - PHP's mail() (needs sendmail configured in php.ini; rarely set up on XAMPP)
-//   'brevo' - sends over HTTPS through Brevo's email API (free plan ~300/day). Use this on free hosts
-//             that block SMTP. Needs BREVO_API_KEY, and MAIL_FROM_EMAIL must be a sender you verified in Brevo.
-defined('MAIL_TRANSPORT') || define('MAIL_TRANSPORT', 'log');
+//   'brevo' - send for real. Needs BREVO_API_KEY, and MAIL_FROM_EMAIL must be a sender you verified in Brevo.
+//   'log'   - don't send anything, append each email to storage/mail.log (for testing)
+// Put your real values in config.local.php, not here.
+defined('MAIL_TRANSPORT') || define('MAIL_TRANSPORT', 'brevo');
 defined('MAIL_FROM_EMAIL') || define('MAIL_FROM_EMAIL', 'helpdesk@example.com');
 defined('MAIL_FROM_NAME') || define('MAIL_FROM_NAME', 'Help Desk');
-defined('BREVO_API_KEY') || define('BREVO_API_KEY', '');       // Brevo: SMTP & API -> API Keys -> Generate (starts with xkeysib-)
+defined('BREVO_API_KEY') || define('BREVO_API_KEY', '');       // Brevo: SMTP & API -> API Keys (starts with xkeysib-)
 defined('BREVO_API_URL') || define('BREVO_API_URL', 'https://api.brevo.com/v3/smtp/email');
-defined('SMTP_HOST') || define('SMTP_HOST', 'smtp.example.com');
-defined('SMTP_PORT') || define('SMTP_PORT', 587);
-defined('SMTP_SECURE') || define('SMTP_SECURE', 'tls');      // 'tls' = STARTTLS (port 587), 'ssl' = implicit TLS (port 465), '' = none
-defined('SMTP_USER') || define('SMTP_USER', '');
-defined('SMTP_PASS') || define('SMTP_PASS', '');         // Gmail needs an "app password" here, not your normal password
 
 // ---------------------------------------------------------------- SLA
 // Hours (calendar hours, not business hours) counted from when the ticket was created.

@@ -9,17 +9,8 @@ define('DB_PASS', 'your-database-password');
 
 define('APP_URL', 'https://your-site.infinityfreeapp.com');   // no slash at the end
 
-// Email: 'brevo' (HTTPS API), 'smtp' (e.g. Gmail), or 'log' (don't send, just write storage/mail.log)
-define('MAIL_TRANSPORT', 'smtp');
-define('MAIL_FROM_EMAIL', 'you@gmail.com');
+// Email (Brevo). Use 'log' instead of 'brevo' to test without sending.
+define('MAIL_TRANSPORT', 'brevo');
+define('MAIL_FROM_EMAIL', 'you@yourdomain.com');   // must be a verified sender in Brevo
 define('MAIL_FROM_NAME', 'Mlambo IT Help Desk');
-
-// If MAIL_TRANSPORT is 'smtp' (Gmail example; needs an app password):
-define('SMTP_HOST', 'smtp.gmail.com');
-define('SMTP_PORT', 587);
-define('SMTP_SECURE', 'tls');
-define('SMTP_USER', 'you@gmail.com');
-define('SMTP_PASS', 'your-16-letter-app-password');
-
-// If MAIL_TRANSPORT is 'brevo':
-// define('BREVO_API_KEY', 'xkeysib-...');
+define('BREVO_API_KEY', 'xkeysib-your-key-here');

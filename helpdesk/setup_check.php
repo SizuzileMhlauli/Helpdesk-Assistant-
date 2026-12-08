@@ -40,9 +40,12 @@ $add('APP_URL', !str_contains(APP_URL, 'localhost') || str_contains($_SERVER['HT
 $mailDetail = 'Transport: ' . MAIL_TRANSPORT;
 $mailOk = true;
 if (MAIL_TRANSPORT === 'log') { $mailOk = false; $mailDetail .= ' : emails are only written to storage/mail.log, none are sent.'; }
-if (MAIL_TRANSPORT === 'brevo' && BREVO_API_KEY === '') { $mailOk = false; $mailDetail .= ' : BREVO_API_KEY is empty.'; }
-if (MAIL_TRANSPORT === 'smtp' && SMTP_USER === '') { $mailOk = false; $mailDetail .= ' : SMTP_USER is empty.'; }
-if (MAIL_TRANSPORT === 'brevo' && !function_exists('curl_init')) $mailDetail .= ' (cURL missing, using the slower fallback).';
+if (MAIL_TRANSPORT !== 'log') {
+    $mailDetail = 'Sending through Brevo.';
+    if (trim(BREVO_API_KEY) === '') { $mailOk = false; $mailDetail .= ' BREVO_API_KEY is empty.'; }
+    if (mail_sender_is_unset()) { $mailOk = false; $mailDetail .= ' Set MAIL_FROM_EMAIL to a sender you verified in Brevo.'; }
+}
+if (MAIL_TRANSPORT !== 'log' && !function_exists('curl_init')) $mailDetail .= ' (cURL missing, using the slower fallback).';
 $add('Email configuration', $mailOk, $mailDetail);
 
 $pageTitle = 'Setup check';
@@ -64,7 +67,7 @@ include 'header.php';
   <h2>Send a test email</h2>
   <?php if ($result): ?>
     <?php if ($result['ok'] && MAIL_TRANSPORT !== 'log'): ?>
-      <div class="flash">The mail server accepted the message for <?= e($result['to']) ?>. Check that inbox (and spam) in the next minute.</div>
+      <div class="flash">Brevo accepted the message for <?= e($result['to']) ?>. Check that inbox (and spam). If nothing arrives, look at the Transactional logs in Brevo.</div>
     <?php elseif ($result['ok']): ?>
       <div class="flash">Transport is "log": the message was written to storage/mail.log, not sent.</div>
     <?php else: ?>
