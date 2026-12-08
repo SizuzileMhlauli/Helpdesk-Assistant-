@@ -14,7 +14,8 @@
     <?php if ($u): ?>
       <a href="index.php">Tickets</a>
       <a href="ticket_new.php">New ticket</a>
-      <?php if ($u['role'] === 'admin'): ?><a href="admin_users.php">Users</a><?php endif; ?>
+      <?php if (is_staff($u)): ?><a href="canned_replies.php">Canned replies</a><?php endif; ?>
+      <?php if ($u['role'] === 'admin'): ?><a href="admin_users.php">Users</a><a href="setup_check.php">Setup check</a><?php endif; ?>
       <span class="who"><?= e($u['name']) ?> (<?= e($u['role']) ?>)</span>
       <a href="logout.php">Log out</a>
     <?php else: ?>

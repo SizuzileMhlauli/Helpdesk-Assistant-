@@ -1,0 +1,5 @@
+# Secrets and runtime files: never commit these
+config.local.php
+storage/mail.log
+storage/uploads/*
+!storage/uploads/.gitkeep

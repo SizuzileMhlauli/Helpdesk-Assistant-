@@ -13,12 +13,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($desc === '') $errors[] = 'Please describe the issue.';
     if (!in_array($cat, CATEGORIES, true)) $errors[] = 'Choose a category.';
     if (!isset(PRIORITIES[$pri])) $errors[] = 'Choose a priority.';
+    [$files, $uploadErrors] = collect_uploads();
+    $errors = array_merge($errors, $uploadErrors);
 
     if (!$errors) {
         db()->prepare('INSERT INTO tickets (user_id, title, description, category, priority) VALUES (?,?,?,?,?)')
             ->execute([$u['id'], $title, $desc, $cat, $pri]);
         $id = (int)db()->lastInsertId();
-        flash('Ticket #' . $id . ' submitted.');
+        apply_sla($id, $pri);
+        log_activity($id, (int)$u['id'], 'created');
+        $saved = save_uploads($files, $id, null, (int)$u['id']);
+        flash('Ticket #' . $id . ' submitted.' . ($saved < count($files) ? ' Some attachments could not be saved.' : ''));
         redirect('ticket_view.php?id=' . $id);
     }
 }
@@ -28,7 +33,7 @@ include 'header.php';
 <div class="card">
   <h1>Submit a ticket</h1>
   <?php foreach ($errors as $err): ?><div class="error"><?= e($err) ?></div><?php endforeach; ?>
-  <form method="post">
+  <form method="post" enctype="multipart/form-data">
     <?= csrf_field() ?>
     <label>Title <input name="title" maxlength="200" value="<?= e($_POST['title'] ?? '') ?>" required></label>
     <div class="row">
@@ -44,6 +49,7 @@ include 'header.php';
       </label>
     </div>
     <label>Description <textarea name="description" rows="7" required><?= e($_POST['description'] ?? '') ?></textarea></label>
+    <?= upload_field() ?>
     <button class="btn">Submit ticket</button>
   </form>
 </div>
