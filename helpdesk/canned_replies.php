@@ -6,7 +6,10 @@ $errors = [];
 $editing = null;
 // Older replies were saved with {{curly}} tags; convert them once so they read normally when edited.
 db()->exec("UPDATE canned_replies SET body = REPLACE(REPLACE(REPLACE(body, '{{requester_name}}', '[requester name]'), '{{agent_name}}', '[your name]'), '{{ticket_id}}', '[ticket number]') WHERE body LIKE '%{{%'");
-$sample = ['requester name' => 'Thandi', 'your name' => $u['name'], 'ticket number' => '1042'];   // used for previews only
+// Previews use real details: your name, plus the requester and number of the newest ticket (if there is one).
+$latest = db()->query('SELECT t.id, r.name AS requester FROM tickets t JOIN users r ON r.id = t.user_id ORDER BY t.id DESC LIMIT 1')->fetch() ?: null;
+$sample = ['your name' => $u['name']];
+if ($latest) { $sample['requester name'] = $latest['requester']; $sample['ticket number'] = (string)$latest['id']; }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -63,7 +66,7 @@ include 'header.php';
       <?php endforeach; ?>
     </div>
     <div class="preview-box">
-      <span class="muted small">Preview, with sample details</span>
+        <span class="muted small"><?= $latest ? 'Preview using ticket #' . (int)$latest['id'] . ' from ' . e($latest['requester']) : 'Preview (no tickets yet, so [requester name] and [ticket number] stay as they are)' ?></span>
       <div id="cannedPreview" class="preview" data-sample="<?= e(json_encode($sample)) ?>"></div>
     </div>
     <button class="btn"><?= $editing && $editing['id'] ? 'Save changes' : 'Add reply' ?></button>
