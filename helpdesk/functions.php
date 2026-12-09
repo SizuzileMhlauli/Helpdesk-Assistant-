@@ -7,6 +7,18 @@ const STATUSES   = ['open' => 'Open', 'in_progress' => 'In Progress', 'resolved'
 const PRIORITIES = ['low' => 'Low', 'medium' => 'Medium', 'high' => 'High', 'urgent' => 'Urgent'];
 const CATEGORIES = ['Hardware', 'Software', 'Network', 'Account', 'Other'];
 
+/** Details a canned reply can fill in automatically. tag => button label. */
+const CANNED_FIELDS = ['requester name' => 'Requester name', 'your name' => 'Your name', 'ticket number' => 'Ticket number'];
+
+/** Turn the old {{requester_name}} style into the [requester name] style. */
+function canned_normalize(string $body): string {
+    return strtr($body, ['{{requester_name}}' => '[requester name]', '{{agent_name}}' => '[your name]', '{{ticket_id}}' => '[ticket number]']);
+}
+/** Fill a canned reply's [tags]. $values is tag => text. Unknown [bracketed text] is left alone. */
+function canned_fill(string $body, array $values): string {
+    return preg_replace_callback('/\[\s*([A-Za-z ]+?)\s*\]/', fn($m) => $values[strtolower($m[1])] ?? $m[0], canned_normalize($body));
+}
+
 function e($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function redirect(string $url): never { header("Location: $url"); exit; }
 

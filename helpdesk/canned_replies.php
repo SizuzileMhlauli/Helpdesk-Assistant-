@@ -4,6 +4,9 @@ require_once 'functions.php';
 $u = require_staff();
 $errors = [];
 $editing = null;
+// Older replies were saved with {{curly}} tags; convert them once so they read normally when edited.
+db()->exec("UPDATE canned_replies SET body = REPLACE(REPLACE(REPLACE(body, '{{requester_name}}', '[requester name]'), '{{agent_name}}', '[your name]'), '{{ticket_id}}', '[ticket number]') WHERE body LIKE '%{{%'");
+$sample = ['requester name' => 'Thandi', 'your name' => $u['name'], 'ticket number' => '1042'];   // used for previews only
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -43,8 +46,8 @@ $pageTitle = 'Canned replies';
 include 'header.php';
 ?>
 <h1>Canned replies</h1>
-<p class="muted">Saved answers agents can insert into a reply with one click. Placeholders are filled in per ticket:
-  <code>{{requester_name}}</code>, <code>{{agent_name}}</code>, <code>{{ticket_id}}</code>.</p>
+<p class="muted">Saved answers agents can insert into a reply with one click. Use the buttons under the text box to add the
+  requester's name, your name or the ticket number. They are filled in for each ticket.</p>
 
 <div class="card">
   <h2><?= $editing && $editing['id'] ? 'Edit reply' : 'New reply' ?></h2>
@@ -52,7 +55,17 @@ include 'header.php';
   <form method="post" class="stack-form">
     <?= csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?= (int)($editing['id'] ?? 0) ?>">
     <label>Title <input name="title" maxlength="100" value="<?= e($editing['title'] ?? '') ?>" required></label>
-    <label>Reply text <textarea name="body" rows="7" required><?= e($editing['body'] ?? '') ?></textarea></label>
+    <label>Reply text <textarea name="body" id="cannedBody" rows="7" required><?= e($editing['body'] ?? '') ?></textarea></label>
+    <div class="insert-bar">
+      <span class="muted small">Add:</span>
+      <?php foreach (CANNED_FIELDS as $tag => $label): ?>
+        <button type="button" class="btn secondary small" data-tag="[<?= e($tag) ?>]"><?= e($label) ?></button>
+      <?php endforeach; ?>
+    </div>
+    <div class="preview-box">
+      <span class="muted small">Preview, with sample details</span>
+      <div id="cannedPreview" class="preview" data-sample="<?= e(json_encode($sample)) ?>"></div>
+    </div>
     <button class="btn"><?= $editing && $editing['id'] ? 'Save changes' : 'Add reply' ?></button>
     <?php if ($editing && $editing['id']): ?><a class="btn secondary" href="canned_replies.php">Cancel</a><?php endif; ?>
   </form>
@@ -66,7 +79,7 @@ include 'header.php';
   <?php foreach ($replies as $r): ?>
     <tr>
       <td><strong><?= e($r['title']) ?></strong></td>
-      <td class="muted"><?= e(mb_strimwidth(preg_replace('/\s+/', ' ', $r['body']), 0, 110, '…')) ?></td>
+      <td class="muted"><?= e(mb_strimwidth(preg_replace('/\s+/', ' ', canned_fill($r['body'], $sample)), 0, 110, '…')) ?></td>
       <td><?= e($r['author'] ?? '—') ?></td>
       <td class="actions">
         <a class="btn secondary small" href="?edit=<?= (int)$r['id'] ?>">Edit</a>
@@ -81,4 +94,28 @@ include 'header.php';
 </table>
 </div>
 <?php endif; ?>
+<script>
+(function () {
+  var body = document.getElementById('cannedBody');
+  var preview = document.getElementById('cannedPreview');
+  var sample = JSON.parse(preview.dataset.sample);
+  function render() {
+    preview.textContent = body.value.replace(/\[\s*([A-Za-z ]+?)\s*\]/g, function (all, tag) {
+      var v = sample[tag.toLowerCase()];
+      return v === undefined ? all : v;
+    });
+  }
+  document.querySelectorAll('.insert-bar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var start = body.selectionStart, end = body.selectionEnd;
+      body.value = body.value.slice(0, start) + b.dataset.tag + body.value.slice(end);
+      body.selectionStart = body.selectionEnd = start + b.dataset.tag.length;
+      body.focus();
+      render();
+    });
+  });
+  body.addEventListener('input', render);
+  render();
+})();
+</script>
 <?php include 'footer.php'; ?>
